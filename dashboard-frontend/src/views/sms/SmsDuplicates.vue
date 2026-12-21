@@ -80,14 +80,13 @@ const exportCsv = () => {
 
 <template>
   <div class="dup">
-    <header class="dup-bar">
-      <div>
-        <router-link :to="{ name: 'SmsManagement' }" class="dup-back">← SMS Management</router-link>
-        <h1>Duplicate SMS</h1>
-        <p>People who received more than one message, with the campaign and date of each.</p>
-      </div>
-      <button type="button" class="dup-btn" :disabled="loading || !(view === 'people' ? people.length : names.length)" @click="exportCsv">⬇ Export CSV</button>
-    </header>
+    <section class="dup-tiles">
+      <div class="tile"><b>{{ report.summary.people ?? 0 }}</b><span>People with 2+ SMS</span></div>
+      <div class="tile warn"><b>{{ report.summary.extra_messages ?? 0 }}</b><span>Extra messages sent</span></div>
+      <div class="tile"><b>{{ report.summary.across_campaigns ?? 0 }}</b><span>In different campaigns</span></div>
+      <div class="tile"><b>{{ report.summary.same_campaign ?? 0 }}</b><span>Twice in one campaign</span></div>
+      <div class="tile info"><b>{{ report.summary.same_name_two_numbers ?? 0 }}</b><span>Same name, 2 numbers</span></div>
+    </section>
 
     <section class="dup-filters">
       <label><span>From</span><input v-model="from" type="date" @change="load" /></label>
@@ -102,14 +101,7 @@ const exportCsv = () => {
         </select>
       </label>
       <button type="button" class="dup-btn" :disabled="loading" @click="load">↻ Reload</button>
-    </section>
-
-    <section class="dup-tiles">
-      <div class="tile"><b>{{ report.summary.people ?? 0 }}</b><span>People with 2+ SMS</span></div>
-      <div class="tile warn"><b>{{ report.summary.extra_messages ?? 0 }}</b><span>Extra messages sent</span></div>
-      <div class="tile"><b>{{ report.summary.across_campaigns ?? 0 }}</b><span>In different campaigns</span></div>
-      <div class="tile"><b>{{ report.summary.same_campaign ?? 0 }}</b><span>Twice in one campaign</span></div>
-      <div class="tile info"><b>{{ report.summary.same_name_two_numbers ?? 0 }}</b><span>Same name, 2 numbers</span></div>
+      <button type="button" class="dup-btn" :disabled="loading || !(view === 'people' ? people.length : names.length)" @click="exportCsv">⬇ Export CSV</button>
     </section>
 
     <nav class="dup-tabs">
@@ -176,29 +168,18 @@ const exportCsv = () => {
   --ink: #1b1d3a;
   --muted: #6c757d;
   --line: #e6e8ef;
-  padding: 1rem 0 3rem;
+  display: flex;
+  flex-direction: column;
+  /* the cards, filters and tabs stay in place; only the list scrolls */
+  height: calc(100vh - 6.5rem);
+  height: calc(100dvh - 6.5rem);
+  min-height: 24rem;
+  padding: 0.5rem 0 0.5rem;
   color: var(--ink);
   font-size: 0.85rem;
 }
-.dup-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.8rem;
-}
-.dup-bar h1 {
-  margin: 0.2rem 0 0;
-  font-size: 1.3rem;
-}
-.dup-bar p {
-  margin: 0.15rem 0 0;
-  color: var(--muted);
-}
-.dup-back {
-  color: var(--g);
-  font-weight: 600;
-  text-decoration: none;
+.dup > * {
+  flex: 0 0 auto;
 }
 .dup-btn {
   height: 2rem;
@@ -218,7 +199,7 @@ const exportCsv = () => {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.6rem;
-  margin-top: 1rem;
+  margin-top: 0.6rem;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -254,7 +235,6 @@ const exportCsv = () => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 0.6rem;
-  margin-top: 0.8rem;
 }
 .tile {
   display: grid;
@@ -285,7 +265,7 @@ const exportCsv = () => {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin-top: 1rem;
+  margin-top: 0.6rem;
 }
 .dup-tabs button {
   padding: 0.35rem 0.9rem;
@@ -301,11 +281,20 @@ const exportCsv = () => {
   color: #fff;
 }
 .dup-card {
+  flex: 1 1 0;
+  min-height: 0;
   margin-top: 0.6rem;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fff;
-  overflow-x: auto;
+  overflow: auto; /* vertical scroll inside the list */
+}
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  box-shadow: 0 1px 0 var(--line);
 }
 table {
   width: 100%;

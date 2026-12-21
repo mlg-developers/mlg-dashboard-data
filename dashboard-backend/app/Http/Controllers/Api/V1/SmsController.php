@@ -228,8 +228,9 @@ class SmsController extends Controller
             $send = [
                 'campaign_id'    => $log->campaign_id,
                 'campaign_title' => $log->campaign_title,
-                'campaign_date'  => (string) $log->campaign_date,
-                'sent_at'        => $log->sent_at ? (string) $log->sent_at : null,
+                // ISO 8601 with its time zone offset, so the browser shows the user's local time (not UTC)
+                'campaign_date'  => \Illuminate\Support\Carbon::parse($log->campaign_date)->toIso8601String(),
+                'sent_at'        => $log->sent_at ? \Illuminate\Support\Carbon::parse($log->sent_at)->toIso8601String() : null,
                 'status'         => str_starts_with((string) $log->error_message, 'Unconfirmed') ? 'unconfirmed' : $log->status,
                 'phone'          => $log->phone,
             ];

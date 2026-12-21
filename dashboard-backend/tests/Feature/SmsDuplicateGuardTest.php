@@ -102,7 +102,7 @@ class SmsDuplicateGuardTest extends TestCase
         $this->assertSame(1, $report->json('summary.extra_messages'));
         $this->assertSame('across_campaigns', $report->json('people.0.type'));
         $this->assertSame(['First', 'Second'], array_column($report->json('people.0.sends'), 'campaign_title'));
-        $this->assertNotEmpty($report->json('people.0.sends.0.campaign_date'));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/', $report->json('people.0.sends.0.campaign_date'));
     }
 
     public function test_same_person_on_two_numbers_is_reported(): void
