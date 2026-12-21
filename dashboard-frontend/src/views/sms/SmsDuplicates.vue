@@ -170,10 +170,11 @@ const exportCsv = () => {
   --line: #e6e8ef;
   display: flex;
   flex-direction: column;
-  /* the cards, filters and tabs stay in place; only the list scrolls */
-  height: calc(100vh - 6.5rem);
-  height: calc(100dvh - 6.5rem);
-  min-height: 24rem;
+  /* the cards, filters and tabs stay in place; only the list scrolls. The app shows its own header (~88px)
+     above and a footer (~46px) below this page, plus a little spacing. */
+  height: calc(100vh - 10.5rem);
+  height: calc(100dvh - 10.5rem);
+  min-height: 22rem;
   padding: 0.5rem 0 0.5rem;
   color: var(--ink);
   font-size: 0.85rem;
