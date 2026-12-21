@@ -41,6 +41,10 @@ const goToSms = () => {
         <CIcon icon="cil-speech" class="me-2 text-success" /> SMS Management
       </CDropdownItem>
 
+      <CDropdownItem @click="router.push('/sms-duplicates')" class="premium-item" style="cursor: pointer">
+        <CIcon icon="cil-copy" class="me-2 text-warning" /> Duplicate SMS
+      </CDropdownItem>
+
       <CDropdownDivider />
 
       <CDropdownItem @click="logout" class="premium-item text-danger" style="cursor: pointer">

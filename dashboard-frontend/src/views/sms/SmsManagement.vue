@@ -119,6 +119,7 @@ const includeTitleInSms    = ref(false)
 // ── Sending ───────────────────────────────────────────────────────────────────
 const isSending    = ref(false)
 const sendError    = ref('')
+const sendNotice   = ref('')   // information after a send (skipped / already-sent numbers)
 const campaigns    = ref([])   // one per enabled message group
 const pollTimer    = ref(null)
 const activeTab    = ref('compose')
@@ -132,8 +133,18 @@ function shuffle(arr) {
   return a
 }
 
+const newKey = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`)
+
+// recipients that were handled (sent or skipped) leave the selection, so pressing Send again after an error
+// can never message them a second time
+function dropFromSelection(recipients) {
+  const done = new Set(recipients.map(r => r.phone))
+  selectedIds.value = new Set([...selectedIds.value].filter(i => !done.has(contacts.value[i]?.phone)))
+}
+
 async function sendSms() {
   sendError.value = ''
+  sendNotice.value = ''
 
   if (includeTitleInSms.value && !campaignTitle.value.trim()) { sendError.value = 'Campaign title is required when including title in SMS.'; return }
   if (!enabledMessages.value.length)    { sendError.value = 'At least one message with content is required.'; return }
@@ -152,6 +163,8 @@ async function sendSms() {
 
   isSending.value = true
   campaigns.value = []
+  const sendKey = newKey()   // one click = one key: the server never sends the same click twice
+  let skipped = 0, removed = 0, sentTotal = 0
 
   try {
     for (const [idx, group] of groups.entries()) {
@@ -162,7 +175,21 @@ async function sendSms() {
         title,
         message:    includeTitleInSms.value ? `${campaignTitle.value.trim()}: ${group.message}` : group.message,
         recipients: group.recipients,
+        idempotency_key: `${sendKey}-${idx}`,
       })
+
+      skipped += resp.skipped || 0
+      removed += resp.duplicates_removed || 0
+
+      if (resp.status === 'uncertain') {
+        // the gateway did not answer in time: the messages may already be out, so never resend them blindly
+        dropFromSelection(group.recipients)
+        sendError.value = resp.message
+        break
+      }
+      dropFromSelection(group.recipients)
+      if (resp.status === 'skipped') continue
+      sentTotal += resp.total || 0
 
       campaigns.value.push({
         id:        resp.campaign_id,
@@ -176,8 +203,13 @@ async function sendSms() {
         shootId:   resp.shoot_id,
       })
     }
-    startPolling()
+    if (campaigns.value.length) startPolling()
+    const bits = []
+    if (skipped) bits.push(`${skipped} number${skipped > 1 ? 's' : ''} skipped: already received an SMS in the last 24 hours`)
+    if (removed) bits.push(`${removed} repeated number${removed > 1 ? 's' : ''} removed`)
+    if (bits.length) sendNotice.value = bits.join(' · ') + (sentTotal ? ` · ${sentTotal} sent` : ' · nothing was sent')
   } catch (err) {
+    if (sentTotal) sendNotice.value = `${sentTotal} recipient${sentTotal > 1 ? 's' : ''} were already sent and are removed from the selection: pressing Send again will not message them twice.`
     const status = err?.status
     const d      = err?.data
     console.error('[SMS Send Error]', status, d, err?.message)
@@ -285,6 +317,7 @@ function newCampaign() {
   contacts.value   = []
   selectedIds.value = new Set()
   sendError.value  = ''
+  sendNotice.value = ''
   activeTab.value  = 'compose'
 }
 
@@ -311,6 +344,9 @@ onUnmounted(stopPolling)
         <button :class="['tab-pill', activeTab==='history' && 'active']" @click="switchTab('history')">
           <CIcon icon="cil-list" /> History
         </button>
+        <router-link :to="{ name: 'SmsDuplicates' }" class="tab-pill" style="text-decoration:none">
+          <CIcon icon="cil-copy" /> Duplicates
+        </router-link>
       </div>
 
       <div class="top-bar-right">
@@ -449,6 +485,7 @@ onUnmounted(stopPolling)
         <div class="card mt">
           <div class="card-body">
             <div v-if="sendError" class="notice danger mb">{{ sendError }}</div>
+            <div v-if="sendNotice" class="notice warning mb">{{ sendNotice }}</div>
 
             <div class="send-summary">
               <div class="pill"><CIcon icon="cil-people" /> {{ selectedCount }} recipients</div>

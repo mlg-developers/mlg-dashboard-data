@@ -39,6 +39,11 @@ const routes = [
         component: () => import('@/views/sms/SmsManagement.vue'),
       },
       {
+        path: '/sms-duplicates',
+        name: 'SmsDuplicates',
+        component: () => import('@/views/sms/SmsDuplicates.vue'),
+      },
+      {
         path: '/charts',
         name: 'Charts',
         component: () => import('@/views/charts/Charts.vue'),

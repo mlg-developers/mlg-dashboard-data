@@ -85,6 +85,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('sms')->controller(SmsController::class)->group(function () {
         Route::post('/send', 'send');
         Route::get('/campaigns', 'campaigns');
+        Route::get('/duplicates', 'duplicates');
         Route::get('/campaigns/{id}/logs', 'campaignLogs');
         Route::get('/campaigns/{id}/status', 'status');
         Route::get('/balance', 'balance');

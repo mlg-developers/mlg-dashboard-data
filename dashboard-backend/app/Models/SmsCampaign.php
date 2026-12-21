@@ -10,6 +10,7 @@ class SmsCampaign extends Model
         'title', 'message', 'total_recipients',
         'sent_count', 'delivered_count', 'failed_count',
         'status', 'shoot_id', 'created_by',
+        'idempotency_key', 'skipped_count', 'uncertain',
     ];
 
     public function logs()

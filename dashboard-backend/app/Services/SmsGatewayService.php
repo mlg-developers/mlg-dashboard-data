@@ -64,10 +64,13 @@ class SmsGatewayService
             }
 
             $error = $body['message'] ?? $body['error'] ?? ('HTTP ' . $response->status());
-            return ['success' => false, 'shoot_id' => null, 'error' => $error];
+            // a server-side error: the gateway may have processed (part of) the list before failing
+            return ['success' => false, 'shoot_id' => null, 'error' => $error, 'uncertain' => $response->status() >= 500];
         } catch (\Throwable $e) {
             Log::error('[SMS] Kilakona send exception', ['error' => $e->getMessage()]);
-            return ['success' => false, 'shoot_id' => null, 'error' => $e->getMessage()];
+            // no answer in time (cURL error 28): the messages may still have gone out
+            $timedOut = str_contains($e->getMessage(), 'cURL error 28') || stripos($e->getMessage(), 'timed out') !== false;
+            return ['success' => false, 'shoot_id' => null, 'error' => $e->getMessage(), 'uncertain' => $timedOut];
         }
     }
 
